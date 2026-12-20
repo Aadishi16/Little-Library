@@ -4,6 +4,12 @@
 
 - **Vercel (production):** [Open Little Library](https://little-library-kohl.vercel.app)
 
+## Screenshots
+
+![Little Library Home page](Authentication.png)
+![Little Library Entry page](Page1.png)
+![Little Library Google Search page](google_search.png)
+
 ## Library program
 
 ## Set up cloud storage and Google integrations
