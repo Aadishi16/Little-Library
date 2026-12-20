@@ -34,7 +34,7 @@ class SupabaseLibrary:
         }
         if (
             not parsed.netloc
-            or parsed.path not in {"", "/"}
+            or parsed.path not in {"", "/rest/v1"}
             or parsed.query
             or parsed.fragment
             or parsed.username

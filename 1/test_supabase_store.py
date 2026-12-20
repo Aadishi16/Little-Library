@@ -25,6 +25,19 @@ class SupabaseLibraryTests(unittest.TestCase):
         with self.assertRaises(SupabaseConfigurationError):
             SupabaseLibrary("http://project.supabase.co", "secret")
 
+    def test_rest_api_root_url_uses_project_root_for_requests(self):
+        response = io.BytesIO(b"[]")
+        with patch("supabase_store.urlopen", return_value=response) as open_url:
+            SupabaseLibrary(
+                "https://example.supabase.co/rest/v1/",
+                "sb_secret_test",
+            )
+
+        request = open_url.call_args.args[0]
+        self.assertTrue(
+            request.full_url.startswith("https://example.supabase.co/rest/v1/books?")
+        )
+
     def test_refresh_add_search_and_remove_use_supabase_rest(self):
         existing = {
             "id": 3,

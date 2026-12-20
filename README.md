@@ -5,10 +5,10 @@
 ## Set up cloud storage and Google integrations
 
 Create a Supabase project, then run [`supabase/schema.sql`](./supabase/schema.sql)
-in its SQL Editor to create the shared `books` table. Copy the project URL and
-a **Secret key** from Supabase Settings → API Keys. The secret key bypasses
-row-level security, so it must stay on the server and must never be committed
-or sent to the browser.
+in its SQL Editor to create the shared `books` table. Copy the project URL (or
+REST API URL ending in `/rest/v1`) and a **Secret key** from Supabase Settings
+→ API Keys. The secret key bypasses row-level security, so it must stay on the
+server and must never be committed or sent to the browser.
 
 ```sh
 python3 -m venv .venv
