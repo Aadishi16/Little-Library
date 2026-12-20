@@ -428,20 +428,27 @@ class LibraryHTTPServer(HTTPServer):
         super().__init__(address, LibraryRequestHandler)
 
 
-def create_server(port=8000, library=None):
+def create_server(port=8000, library=None, host="127.0.0.1"):
     return LibraryHTTPServer(
-        ("127.0.0.1", port),
+        (host, port),
         library if library is not None else SupabaseLibrary.from_env(),
     )
 
 
 def main():
     try:
-        server = create_server()
+        port = int(os.environ.get("PORT", "8000"))
+    except ValueError as error:
+        print("PORT must be a valid integer.")
+        raise SystemExit(1) from error
+
+    host = os.environ.get("HOST", "127.0.0.1").strip() or "127.0.0.1"
+    try:
+        server = create_server(port=port, host=host)
     except SupabaseStoreError as error:
         print(f"Supabase setup error: {error}")
         raise SystemExit(1) from error
-    print("Library website running at http://127.0.0.1:8000")
+    print(f"Library website listening on {host}:{server.server_port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -36,6 +36,21 @@ python 1/web_app.py
 Then open http://127.0.0.1:8000 in your browser. The website and command-line
 program both use the same Supabase `books` table.
 
+## Deploy from GitHub with Render
+
+The root [`render.yaml`](./render.yaml) configures a Render web service. In
+Render, choose **New → Blueprint**, connect
+[`Aadishi16/Little-Library`](https://github.com/Aadishi16/Little-Library), and
+select the `main` branch. During setup, enter `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, and `GOOGLE_BOOKS_API_KEY` as
+private environment values in Render; never commit them. Render assigns a
+public `onrender.com` URL after the service deploys.
+
+After deployment, add the Render URL (without a path) to the authorized
+JavaScript origins for the Google OAuth client in Google Cloud. If this is
+the first Supabase setup, run `supabase/schema.sql` in the project's SQL
+Editor before using the website.
+
 Run the interactive command-line manager after setting the same environment
 variables:
 
