@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>Little Library</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d3129;
+      --muted: #65756c;
+      --paper: #f5f3ed;
+      --surface: #fffefa;
+      --line: #e3e5dc;
+      --green: #315d48;
+      --green-dark: #244635;
+      --pink: #d57998;
+      --pink-soft: #f9edf1;
+      --accent: #c85f83;
+      --danger: #a44235;
+      font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--green);
+      color: var(--pink-soft);
+      font-size: 19px;
+    }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-weight: 500; }
+    .local-label { color: var(--muted); font-size: 13px; }
+
+    .intro { padding: 40px 0 28px; }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 48px); font-weight: 500; }
+    .intro p:last-child { margin: 10px 0 0; color: var(--muted); }
+
+    .layout { display: grid; grid-template-columns: minmax(270px, 340px) 1fr; gap: 22px; align-items: start; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 8px 26px rgb(34 49 39 / 4%);
+    }
+    .form-card { padding: 23px; }
+    h2 { margin: 0; font-size: 18px; }
+    .form-intro { margin: 7px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    label { display: block; margin: 15px 0 7px; font-size: 13px; font-weight: 650; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid #d9ded5;
+      border-radius: 9px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      padding: 11px 12px;
+    }
+    input:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgb(49 93 72 / 12%); }
+    textarea { min-height: 104px; resize: vertical; }
+    button { font: inherit; cursor: pointer; }
+    .primary {
+      width: 100%;
+      margin-top: 18px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--green);
+      color: white;
+      font-weight: 700;
+      padding: 12px 15px;
+    }
+    .primary:hover { background: var(--green-dark); }
+    .collection { min-width: 0; padding: 22px; }
+    .collection-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .search { margin: 19px 0; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 12px; background: var(--pink-soft); color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+    th:first-child { border-radius: 8px 0 0 8px; }
+    th:last-child { border-radius: 0 8px 8px 0; }
+    td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; line-height: 1.5; }
+    td:first-child { color: var(--muted); }
+    .book-title { font-weight: 700; }
+    .description { min-width: 170px; max-width: 290px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .remove {
+      border: 1px solid #ead8d3;
+      border-radius: 7px;
+      background: white;
+      color: var(--danger);
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .remove:hover { background: #fbf1ee; }
+    .empty { padding: 32px 12px; color: var(--muted); text-align: center; }
+    .status { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: 13px; }
+    .status.error { color: var(--danger); }
+
+    @media (max-width: 760px) {
+      .layout { grid-template-columns: 1fr; }
+      .page { width: min(calc(100% - 28px), 600px); }
+      .intro { padding-top: 30px; }
+      .collection { padding: 17px; }
+      .local-label { font-size: 12px; }
+    }
+
+    @media (max-width: 420px) {
+      .local-label { display: none; }
+      .collection-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⌂</div>
+        <div>Little Library<small>Your personal collection</small></div>
+      </div>
+      <div class="local-label">Private library · saved on this computer</div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">A home for your next read</p>
+        <h1>Books worth keeping.</h1>
+        <p>Save the titles you love, then find them whenever you need them.</p>
+      </section>
+
+      <div class="layout">
+        <section class="card form-card" aria-labelledby="add-heading">
+          <h2 id="add-heading">Add a book</h2>
+          <p class="form-intro">Keep the details handy for later.</p>
+          <form id="book-form">
+            <label for="title">Title</label>
+            <input id="title" name="title" required maxlength="200" autocomplete="off">
+            <label for="author">Author</label>
+            <input id="author" name="author" required maxlength="200" autocomplete="off">
+            <label for="description">Description <span class="count">(optional)</span></label>
+            <textarea id="description" name="description" maxlength="5000"></textarea>
+            <button class="primary" type="submit">Add to library</button>
+          </form>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card collection" aria-labelledby="collection-heading">
+          <div class="collection-heading">
+            <h2 id="collection-heading">Your collection</h2>
+            <span id="book-count" class="count">0 books</span>
+          </div>
+          <label class="search" for="search">Search by title, author, or description</label>
+          <input id="search" type="search" placeholder="Try a title or author">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">No.</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Author</th>
+                  <th scope="col">Description</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="books">
+                <tr><td class="empty" colspan="5">Loading books…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const form = document.querySelector("#book-form");
+    const search = document.querySelector("#search");
+    const booksBody = document.querySelector("#books");
+    const count = document.querySelector("#book-count");
+    const status = document.querySelector("#status");
+    let latestSearch = 0;
+
+    function showStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "The request could not be completed.");
+      }
+      return result;
+    }
+
+    function renderBooks(books) {
+      count.textContent = `${books.length} ${books.length === 1 ? "book" : "books"}`;
+      if (books.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "empty";
+        cell.textContent = search.value ? "No matching books found." : "Your library is empty. Add a book to get started.";
+        row.append(cell);
+        booksBody.replaceChildren(row);
+        return;
+      }
+
+      const rows = books.map((book, index) => {
+        const row = document.createElement("tr");
+        const values = [String(index + 1), book.title, book.author, book.description || "—"];
+        for (const [column, value] of values.entries()) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          if (column === 1) cell.className = "book-title";
+          if (column === 3) cell.className = "description";
+          row.append(cell);
+        }
+
+        const actionCell = document.createElement("td");
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove";
+        removeButton.type = "button";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", `Remove ${book.title}`);
+        removeButton.addEventListener("click", async () => {
+          if (!window.confirm(`Remove "${book.title}" from your library?`)) return;
+          try {
+            await request(`/api/books/${book.id}`, { method: "DELETE" });
+            showStatus(`Removed "${book.title}".`);
+            await loadBooks();
+          } catch (error) {
+            showStatus(error.message, true);
+          }
+        });
+        actionCell.append(removeButton);
+        row.append(actionCell);
+        return row;
+      });
+      booksBody.replaceChildren(...rows);
+    }
+
+    async function loadBooks() {
+      const requestNumber = ++latestSearch;
+      const query = search.value.trim();
+      try {
+        const books = await request(`/api/books?q=${encodeURIComponent(query)}`);
+        if (requestNumber === latestSearch) renderBooks(books);
+      } catch (error) {
+        if (requestNumber === latestSearch) showStatus(error.message, true);
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const book = Object.fromEntries(new FormData(form));
+      try {
+        await request("/api/books", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(book),
+        });
+        form.reset();
+        search.value = "";
+        showStatus("Book added to your library.");
+        await loadBooks();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
+
+    search.addEventListener("input", loadBooks);
+    loadBooks();
+  </script>
+</body>
+</html>
