@@ -166,7 +166,9 @@ def lookup_google_book(book):
                 raise GoogleBooksError(502, "Google Books returned an oversized response.")
             payload = json.loads(response_body.decode("utf-8"))
     except HTTPError as error:
-        raise GoogleBooksError(502, "Google Books could not complete the lookup.") from error
+        raise GoogleBooksError(
+            502, f"Google Books returned HTTP {error.code}."
+        ) from error
     except (TimeoutError, URLError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise GoogleBooksError(502, "Google Books is temporarily unavailable.") from error
 

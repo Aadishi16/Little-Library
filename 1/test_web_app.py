@@ -244,6 +244,20 @@ class LibraryWebsiteTests(unittest.TestCase):
 
         self.assertEqual(error.exception.status, 503)
 
+    def test_google_books_http_errors_include_upstream_status(self):
+        response_error = HTTPError(
+            "https://www.googleapis.com/books/v1/volumes",
+            403,
+            "Forbidden",
+            {},
+            None,
+        )
+        with patch("web_app.urlopen", side_effect=response_error):
+            with self.assertRaises(GoogleBooksError) as error:
+                lookup_google_book({"title": "Dune", "author": "Frank Herbert"})
+
+        self.assertIn("HTTP 403", str(error.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
