@@ -174,7 +174,7 @@
     <header>
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">⌂</div>
-        <div>Little Library<small>Google Books collection</small></div>
+        <div>Little Library<small>Google Books · Supabase-backed</small></div>
       </div>
       <div id="account-controls" class="account-controls" hidden>
         <span id="user-name"></span>
@@ -478,15 +478,20 @@
     async function initializeGoogleSignIn() {
       try {
         const config = await request("/api/auth/config", {}, false);
-        if (!config.clientId) {
-          showStatus(loginStatus, "Google sign-in is not configured.", true);
-          document.querySelector("#setup-note").textContent =
-            "Set GOOGLE_CLIENT_ID on the server and authorize this site origin in Google Cloud.";
-          return;
+        const setupNotes = [];
+        if (!config.supabaseConfigured) {
+          setupNotes.push("Set SUPABASE_URL and SUPABASE_SECRET_KEY on the server.");
         }
         if (!config.booksApiConfigured) {
-          document.querySelector("#setup-note").textContent =
-            "Google sign-in works without this, but catalog checks need GOOGLE_BOOKS_API_KEY.";
+          setupNotes.push("Google Books checks need GOOGLE_BOOKS_API_KEY.");
+        }
+        document.querySelector("#setup-note").textContent = setupNotes.join(" ");
+
+        if (!config.clientId) {
+          showStatus(loginStatus, "Google sign-in is not configured.", true);
+          document.querySelector("#setup-note").textContent +=
+            " Set GOOGLE_CLIENT_ID and authorize this site origin in Google Cloud.";
+          return;
         }
 
         const script = document.createElement("script");

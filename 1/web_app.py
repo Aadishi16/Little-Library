@@ -7,7 +7,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from library import Library
+from supabase_store import SupabaseLibrary, SupabaseStoreError
 
 
 WEB_PAGE = Path(__file__).with_name("web") / "index.html"
@@ -233,17 +233,22 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
                     "booksApiConfigured": bool(
                         os.environ.get("GOOGLE_BOOKS_API_KEY", "").strip()
                     ),
+                    "supabaseConfigured": bool(
+                        os.environ.get("SUPABASE_URL", "").strip()
+                        and os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+                    ),
                 },
             )
         elif request.path == "/api/books":
             if self._authenticated_user() is None:
                 return
             query = parse_qs(request.query).get("q", [""])[0]
-            books = (
-                self.server.library.books
-                if not query
-                else self.server.library.search_books(query)
-            )
+            try:
+                stored_books = self.server.library.refresh()
+            except SupabaseStoreError as error:
+                self._send_json(error.status, {"error": str(error)})
+                return
+            books = stored_books if not query else self.server.library.search_books(query)
             self._send_json(200, books)
         elif request.path.startswith("/api/books/") and request.path.endswith("/google"):
             if self._authenticated_user() is None:
@@ -253,6 +258,11 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
                 book_id = int(raw_id)
             except ValueError:
                 self._send_json(400, {"error": "Book ID must be a number."})
+                return
+            try:
+                self.server.library.refresh()
+            except SupabaseStoreError as error:
+                self._send_json(error.status, {"error": str(error)})
                 return
             book = next(
                 (book for book in self.server.library.books if book["id"] == book_id),
@@ -320,6 +330,9 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
         except ValueError as error:
             self._send_json(400, {"error": str(error)})
             return
+        except SupabaseStoreError as error:
+            self._send_json(error.status, {"error": str(error)})
+            return
 
         self._send_json(201, book)
 
@@ -340,7 +353,12 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
         if book_id <= 0:
             self._send_json(400, {"error": "Book ID must be positive."})
             return
-        if not self.server.library.remove_book(book_id):
+        try:
+            removed = self.server.library.remove_book(book_id)
+        except SupabaseStoreError as error:
+            self._send_json(error.status, {"error": str(error)})
+            return
+        if not removed:
             self._send_json(404, {"error": f"No book found with ID {book_id}."})
             return
 
@@ -413,12 +431,16 @@ class LibraryHTTPServer(HTTPServer):
 def create_server(port=8000, library=None):
     return LibraryHTTPServer(
         ("127.0.0.1", port),
-        library if library is not None else Library(),
+        library if library is not None else SupabaseLibrary.from_env(),
     )
 
 
 def main():
-    server = create_server()
+    try:
+        server = create_server()
+    except SupabaseStoreError as error:
+        print(f"Supabase setup error: {error}")
+        raise SystemExit(1) from error
     print("Library website running at http://127.0.0.1:8000")
     try:
         server.serve_forever()

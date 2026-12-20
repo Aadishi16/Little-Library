@@ -85,6 +85,10 @@ class Library:
         with self.data_file.open("w", encoding="utf-8") as file:
             json.dump(self.books, file, indent=2)
 
+    def refresh(self):
+        self.books = self._load()
+        return self.books
+
     def add_book(self, title, author, description="", isbn=""):
         title = title.strip()
         author = author.strip()
@@ -137,9 +141,21 @@ class Library:
 
 
 def main():
-    library = Library()
+    from supabase_store import SupabaseLibrary, SupabaseStoreError
+
+    try:
+        library = SupabaseLibrary.from_env()
+    except SupabaseStoreError as error:
+        print(f"Supabase setup error: {error}")
+        raise SystemExit(1) from error
 
     while True:
+        try:
+            library.refresh()
+        except SupabaseStoreError as error:
+            print(f"Could not load books from Supabase: {error}")
+            raise SystemExit(1) from error
+
         print("\nLibrary")
         print("1. Store a book")
         print("2. Search books")
@@ -156,7 +172,7 @@ def main():
             description = input("Description: ")
             try:
                 book = library.add_book(title, author, description, isbn)
-            except ValueError as error:
+            except (ValueError, SupabaseStoreError) as error:
                 print(error)
             else:
                 print(f"Stored book #{book['id']}: {book['title']} by {book['author']}")
@@ -175,7 +191,12 @@ def main():
             except ValueError:
                 print("Enter a valid numeric book ID.")
                 continue
-            if library.remove_book(book_id):
+            try:
+                removed = library.remove_book(book_id)
+            except SupabaseStoreError as error:
+                print(f"Could not remove book from Supabase: {error}")
+                continue
+            if removed:
                 print(f"Removed book #{book_id}.")
             else:
                 print(f"No book found with ID #{book_id}.")

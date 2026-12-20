@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from library import Library
+from supabase_store import SupabaseStoreError
 from web_app import GoogleBooksError, create_server, lookup_google_book
 
 
@@ -21,6 +22,8 @@ class LibraryWebsiteTests(unittest.TestCase):
             {
                 "GOOGLE_CLIENT_ID": "test-client-id",
                 "GOOGLE_BOOKS_API_KEY": "test-books-key",
+                "SUPABASE_URL": "",
+                "SUPABASE_SECRET_KEY": "",
             },
         )
         self.env_patch.start()
@@ -63,7 +66,14 @@ class LibraryWebsiteTests(unittest.TestCase):
         status, config = self.request_json("/api/auth/config")
 
         self.assertEqual(status, 200)
-        self.assertEqual(config, {"clientId": "test-client-id", "booksApiConfigured": True})
+        self.assertEqual(
+            config,
+            {
+                "clientId": "test-client-id",
+                "booksApiConfigured": True,
+                "supabaseConfigured": False,
+            },
+        )
 
     def test_book_api_requires_google_sign_in(self):
         with self.assertRaises(HTTPError) as error:
@@ -72,6 +82,23 @@ class LibraryWebsiteTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 401)
         with error.exception as response:
             self.assertEqual(json.load(response)["error"], "Sign in with Google to continue.")
+
+    def test_book_api_reports_supabase_read_errors(self):
+        with patch("web_app.verify_google_id_token", return_value={"sub": "reader"}):
+            with patch.object(
+                self.server.library,
+                "refresh",
+                side_effect=SupabaseStoreError("Could not connect to Supabase."),
+            ):
+                with self.assertRaises(HTTPError) as error:
+                    self.request_json("/api/books", token="valid-google-id-token")
+
+        self.assertEqual(error.exception.code, 502)
+        with error.exception as response:
+            self.assertEqual(
+                json.load(response)["error"],
+                "Could not connect to Supabase.",
+            )
 
     def test_login_then_add_search_and_remove_book(self):
         claims = {

@@ -2,32 +2,50 @@
 
 ## Library program
 
-Run the interactive library manager with Python 3:
+## Set up cloud storage and Google integrations
 
-```sh
-python3 1/library.py
-```
-
-To run the website, start the local server:
+Create a Supabase project, then run [`supabase/schema.sql`](./supabase/schema.sql)
+in its SQL Editor to create the shared `books` table. Copy the project URL and
+a **Secret key** from Supabase Settings → API Keys. The secret key bypasses
+row-level security, so it must stay on the server and must never be committed
+or sent to the browser.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+export SUPABASE_URL="https://your-project.supabase.co"
+export SUPABASE_SECRET_KEY="sb_secret_..."
 export GOOGLE_CLIENT_ID="your-web-oauth-client-id"
 export GOOGLE_BOOKS_API_KEY="your-restricted-books-api-key"
+```
+
+Create a Web application OAuth client in Google Cloud and add
+`http://127.0.0.1:8000` as an authorized JavaScript origin. Enable the Google
+Books API and create an API key restricted to that API. Keep all credentials
+in environment variables; do not commit them.
+
+## Run the project
+
+Start the website:
+
+```sh
 python 1/web_app.py
 ```
 
 Then open http://127.0.0.1:8000 in your browser. The website and command-line
-program use the same `1/library.json` file.
+program both use the same Supabase `books` table.
 
-Create a Web application OAuth client in Google Cloud and add
-`http://127.0.0.1:8000` as an authorized JavaScript origin. Enable the Google
-Books API and create an API key restricted to that API. Keep both values in
-environment variables; do not commit them. Google sign-in is required for the
-website, and all signed-in Google accounts share the same library and can edit
-its books.
+Run the interactive command-line manager after setting the same environment
+variables:
+
+```sh
+python 1/library.py
+```
+
+Google sign-in is required for the website, and all signed-in Google accounts
+share the same library and can edit its books. The Supabase secret key is used
+only by the backend and local CLI; Google ID tokens are not stored in Supabase.
 
 Use **Check on Google** on a book to compare its ISBN or title and author with
 Google Books metadata. Google Books preview and download links are shown only
@@ -37,9 +55,8 @@ is genuine.
 Use the menu to store a book with its title, author, optional ISBN, and
 description; search by title, author, ISBN, or description; remove a book by ID;
 or list all books. Book details are displayed in aligned, numbered tables.
-After storing a book, you can choose to display the full library. The program
-saves its books in `1/library.json` so they remain available the next time it
-runs.
+After storing a book, you can choose to display the full library. Book records
+are saved in Supabase so they persist across computers and server restarts.
 
 Run the tests with:
 
