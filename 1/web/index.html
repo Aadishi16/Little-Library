@@ -3,35 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ed">
+  <meta name="theme-color" content="#f5f0e7">
   <title>Little Library</title>
   <style>
     :root {
       color-scheme: light;
-      --ink: #1d3129;
-      --muted: #65756c;
-      --paper: #f5f3ed;
-      --surface: #fffefa;
-      --line: #e3e5dc;
-      --green: #315d48;
-      --green-dark: #244635;
-      --pink: #d57998;
-      --pink-soft: #f9edf1;
-      --accent: #c85f83;
+      --ink: #44372f;
+      --brown: #765540;
+      --muted: #766b60;
+      --paper: #f5f0e7;
+      --surface: #fffcf6;
+      --line: #e5d9c8;
+      --green: #536b53;
+      --green-dark: #40583f;
+      --pink: #d789a0;
+      --pink-soft: #fbeaf0;
+      --accent: #ad5e78;
       --danger: #a44235;
       font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
     }
 
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-    }
-
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
     .page { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
-
     header {
       display: flex;
       align-items: center;
@@ -39,8 +34,7 @@
       padding: 26px 0;
       border-bottom: 1px solid var(--line);
     }
-
-    .brand { display: flex; align-items: center; gap: 12px; font-weight: 750; }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--brown); font-weight: 750; }
     .brand-mark {
       display: grid;
       width: 38px;
@@ -52,8 +46,7 @@
       font-size: 19px;
     }
     .brand small { display: block; margin-top: 2px; color: var(--muted); font-weight: 500; }
-    .local-label { color: var(--muted); font-size: 13px; }
-
+    .account-controls { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
     .intro { padding: 40px 0 28px; }
     .eyebrow {
       margin: 0 0 10px;
@@ -63,23 +56,26 @@
       letter-spacing: .13em;
       text-transform: uppercase;
     }
-    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 48px); font-weight: 500; }
+    h1 { margin: 0; color: var(--brown); font-family: Georgia, serif; font-size: clamp(32px, 5vw, 48px); font-weight: 500; }
     .intro p:last-child { margin: 10px 0 0; color: var(--muted); }
-
     .layout { display: grid; grid-template-columns: minmax(270px, 340px) 1fr; gap: 22px; align-items: start; }
     .card {
       border: 1px solid var(--line);
       border-radius: 16px;
       background: var(--surface);
-      box-shadow: 0 8px 26px rgb(34 49 39 / 4%);
+      box-shadow: 0 8px 26px rgb(76 57 43 / 5%);
     }
+    .login-card { max-width: 470px; margin: 0 auto 34px; padding: 26px; }
+    .login-card h2, .collection h2, .form-card h2 { margin: 0; font-size: 18px; }
+    .login-copy { margin: 8px 0 18px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    #google-button { min-height: 42px; }
+    .setup-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .form-card { padding: 23px; }
-    h2 { margin: 0; font-size: 18px; }
     .form-intro { margin: 7px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
     label { display: block; margin: 15px 0 7px; font-size: 13px; font-weight: 650; }
     input, textarea {
       width: 100%;
-      border: 1px solid #d9ded5;
+      border: 1px solid #d8cab8;
       border-radius: 9px;
       background: white;
       color: var(--ink);
@@ -88,7 +84,7 @@
       outline: none;
       padding: 11px 12px;
     }
-    input:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgb(49 93 72 / 12%); }
+    input:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgb(83 107 83 / 14%); }
     textarea { min-height: 104px; resize: vertical; }
     button { font: inherit; cursor: pointer; }
     .primary {
@@ -114,7 +110,7 @@
     td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; line-height: 1.5; }
     td:first-child { color: var(--muted); }
     .book-title { font-weight: 700; }
-    .description { min-width: 170px; max-width: 290px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .description { min-width: 150px; max-width: 260px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -126,30 +122,49 @@
       white-space: nowrap;
       border: 0;
     }
-    .remove {
-      border: 1px solid #ead8d3;
+    .row-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .google-check, .remove, .secondary {
+      border: 1px solid var(--line);
       border-radius: 7px;
       background: white;
-      color: var(--danger);
       padding: 6px 9px;
       font-size: 12px;
       font-weight: 650;
+      white-space: nowrap;
     }
-    .remove:hover { background: #fbf1ee; }
+    .google-check { border-color: #eacbd7; color: var(--accent); }
+    .google-check:hover { background: var(--pink-soft); }
+    .remove { border-color: #e9d1c9; color: var(--danger); }
+    .remove:hover { background: #fbefeb; }
+    .secondary { color: var(--green); }
+    .secondary:hover { background: #f0f5f0; }
     .empty { padding: 32px 12px; color: var(--muted); text-align: center; }
-    .status { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: 13px; }
+    .status { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .status.error { color: var(--danger); }
+    .google-results { margin: 22px 0 40px; padding: 22px; }
+    .google-results h2 { margin: 0; font-size: 18px; }
+    .verification { padding: 12px 14px; border-radius: 9px; background: var(--pink-soft); color: var(--ink); }
+    .result-list { display: grid; gap: 12px; margin-top: 16px; }
+    .result-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+    .result-card h3 { margin: 0; color: var(--brown); font-family: Georgia, serif; font-size: 19px; font-weight: 600; }
+    .result-meta { margin: 7px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .result-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .result-links a { display: inline-block; padding: 7px 10px; border-radius: 7px; background: var(--green); color: white; font-size: 12px; font-weight: 650; text-decoration: none; }
+    .result-links a:hover { background: var(--green-dark); }
+    .result-links a.download { background: var(--pink-soft); color: var(--accent); }
+    .result-links a.download:hover { background: #f3dfe7; }
+    .caveat { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
     @media (max-width: 760px) {
       .layout { grid-template-columns: 1fr; }
       .page { width: min(calc(100% - 28px), 600px); }
       .intro { padding-top: 30px; }
       .collection { padding: 17px; }
-      .local-label { font-size: 12px; }
+      .account-controls { font-size: 12px; }
     }
 
     @media (max-width: 420px) {
-      .local-label { display: none; }
+      .account-controls { align-items: flex-end; flex-direction: column; gap: 5px; }
       .collection-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
     }
   </style>
@@ -159,27 +174,40 @@
     <header>
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">⌂</div>
-        <div>Little Library<small>Your personal collection</small></div>
+        <div>Little Library<small>Google Books collection</small></div>
       </div>
-      <div class="local-label">Private library · saved on this computer</div>
+      <div id="account-controls" class="account-controls" hidden>
+        <span id="user-name"></span>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+      </div>
     </header>
 
     <main>
       <section class="intro">
         <p class="eyebrow">A home for your next read</p>
         <h1>Books worth keeping.</h1>
-        <p>Save the titles you love, then find them whenever you need them.</p>
+        <p>Check catalog details and open reading options provided by Google Books.</p>
       </section>
 
-      <div class="layout">
+      <section id="login-panel" class="card login-card" aria-labelledby="login-heading">
+        <h2 id="login-heading">Sign in with Google</h2>
+        <p class="login-copy">Sign in to browse and manage the shared library. Every signed-in account can see and edit its books.</p>
+        <div id="google-button"></div>
+        <p id="login-status" class="status" role="status" aria-live="polite"></p>
+        <p id="setup-note" class="setup-note"></p>
+      </section>
+
+      <div id="app-panel" class="layout" hidden>
         <section class="card form-card" aria-labelledby="add-heading">
           <h2 id="add-heading">Add a book</h2>
-          <p class="form-intro">Keep the details handy for later.</p>
+          <p class="form-intro">ISBN helps compare a specific edition with Google Books.</p>
           <form id="book-form">
             <label for="title">Title</label>
             <input id="title" name="title" required maxlength="200" autocomplete="off">
             <label for="author">Author</label>
             <input id="author" name="author" required maxlength="200" autocomplete="off">
+            <label for="isbn">ISBN <span class="count">(optional)</span></label>
+            <input id="isbn" name="isbn" maxlength="32" autocomplete="off">
             <label for="description">Description <span class="count">(optional)</span></label>
             <textarea id="description" name="description" maxlength="5000"></textarea>
             <button class="primary" type="submit">Add to library</button>
@@ -189,11 +217,11 @@
 
         <section class="card collection" aria-labelledby="collection-heading">
           <div class="collection-heading">
-            <h2 id="collection-heading">Your collection</h2>
+            <h2 id="collection-heading">Shared collection</h2>
             <span id="book-count" class="count">0 books</span>
           </div>
-          <label class="search" for="search">Search by title, author, or description</label>
-          <input id="search" type="search" placeholder="Try a title or author">
+          <label class="search" for="search">Search by title, author, ISBN, or description</label>
+          <input id="search" type="search" placeholder="Try a title, author, or ISBN">
           <div class="table-wrap">
             <table>
               <thead>
@@ -201,17 +229,27 @@
                   <th scope="col">No.</th>
                   <th scope="col">Title</th>
                   <th scope="col">Author</th>
+                  <th scope="col">ISBN</th>
                   <th scope="col">Description</th>
                   <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
               </thead>
               <tbody id="books">
-                <tr><td class="empty" colspan="5">Loading books…</td></tr>
+                <tr><td class="empty" colspan="6">Sign in to view the shared collection.</td></tr>
               </tbody>
             </table>
           </div>
         </section>
       </div>
+
+      <section id="google-results" class="card google-results" aria-labelledby="google-heading" hidden>
+        <div class="collection-heading">
+          <h2 id="google-heading">Google Books results</h2>
+          <button id="close-google-results" class="secondary" type="button">Close</button>
+        </div>
+        <p id="google-verification" class="status verification" role="status" aria-live="polite"></p>
+        <div id="google-result-list" class="result-list"></div>
+      </section>
     </main>
   </div>
 
@@ -221,20 +259,43 @@
     const booksBody = document.querySelector("#books");
     const count = document.querySelector("#book-count");
     const status = document.querySelector("#status");
+    const loginStatus = document.querySelector("#login-status");
+    const loginPanel = document.querySelector("#login-panel");
+    const appPanel = document.querySelector("#app-panel");
+    const accountControls = document.querySelector("#account-controls");
+    const googleResults = document.querySelector("#google-results");
+    const googleVerification = document.querySelector("#google-verification");
+    const googleResultList = document.querySelector("#google-result-list");
+    let googleCredential = null;
     let latestSearch = 0;
 
-    function showStatus(message, isError = false) {
-      status.textContent = message;
-      status.classList.toggle("error", isError);
+    function showStatus(element, message, isError = false) {
+      element.textContent = message;
+      element.classList.toggle("error", isError);
     }
 
-    async function request(url, options) {
-      const response = await fetch(url, options);
+    async function request(url, options = {}, authenticated = true) {
+      const headers = new Headers(options.headers || {});
+      if (authenticated && googleCredential) {
+        headers.set("Authorization", `Bearer ${googleCredential}`);
+      }
+      const response = await fetch(url, { ...options, headers });
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || "The request could not be completed.");
+        const error = new Error(result.error || "The request could not be completed.");
+        error.status = response.status;
+        throw error;
       }
       return result;
+    }
+
+    function handleExpiredLogin(error) {
+      if (error.status !== 401) return;
+      googleCredential = null;
+      appPanel.hidden = true;
+      accountControls.hidden = true;
+      loginPanel.hidden = false;
+      showStatus(loginStatus, "Your Google sign-in expired. Please sign in again.", true);
     }
 
     function renderBooks(books) {
@@ -242,9 +303,11 @@
       if (books.length === 0) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = 5;
+        cell.colSpan = 6;
         cell.className = "empty";
-        cell.textContent = search.value ? "No matching books found." : "Your library is empty. Add a book to get started.";
+        cell.textContent = search.value
+          ? "No matching books found."
+          : "The shared library is empty. Add a book to get started.";
         row.append(cell);
         booksBody.replaceChildren(row);
         return;
@@ -252,32 +315,49 @@
 
       const rows = books.map((book, index) => {
         const row = document.createElement("tr");
-        const values = [String(index + 1), book.title, book.author, book.description || "—"];
+        const values = [
+          String(index + 1),
+          book.title,
+          book.author,
+          book.isbn || "—",
+          book.description || "—",
+        ];
         for (const [column, value] of values.entries()) {
           const cell = document.createElement("td");
           cell.textContent = value;
           if (column === 1) cell.className = "book-title";
-          if (column === 3) cell.className = "description";
+          if (column === 4) cell.className = "description";
           row.append(cell);
         }
 
         const actionCell = document.createElement("td");
+        const actions = document.createElement("div");
+        actions.className = "row-actions";
+        const googleButton = document.createElement("button");
+        googleButton.className = "google-check";
+        googleButton.type = "button";
+        googleButton.textContent = "Check on Google";
+        googleButton.addEventListener("click", () => checkOnGoogleBooks(book));
+        actions.append(googleButton);
+
         const removeButton = document.createElement("button");
         removeButton.className = "remove";
         removeButton.type = "button";
         removeButton.textContent = "Remove";
         removeButton.setAttribute("aria-label", `Remove ${book.title}`);
         removeButton.addEventListener("click", async () => {
-          if (!window.confirm(`Remove "${book.title}" from your library?`)) return;
+          if (!window.confirm(`Remove "${book.title}" from the shared library?`)) return;
           try {
             await request(`/api/books/${book.id}`, { method: "DELETE" });
-            showStatus(`Removed "${book.title}".`);
+            showStatus(status, `Removed "${book.title}".`);
             await loadBooks();
           } catch (error) {
-            showStatus(error.message, true);
+            handleExpiredLogin(error);
+            showStatus(status, error.message, true);
           }
         });
-        actionCell.append(removeButton);
+        actions.append(removeButton);
+        actionCell.append(actions);
         row.append(actionCell);
         return row;
       });
@@ -291,7 +371,146 @@
         const books = await request(`/api/books?q=${encodeURIComponent(query)}`);
         if (requestNumber === latestSearch) renderBooks(books);
       } catch (error) {
-        if (requestNumber === latestSearch) showStatus(error.message, true);
+        handleExpiredLogin(error);
+        if (requestNumber === latestSearch) showStatus(status, error.message, true);
+      }
+    }
+
+    function addGoogleLink(container, label, href, isDownload = false) {
+      if (!href) return;
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = label;
+      if (isDownload) link.className = "download";
+      container.append(link);
+    }
+
+    function renderGoogleResults(data) {
+      googleVerification.textContent = data.verification.message;
+      googleResultList.replaceChildren();
+
+      if (data.results.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "result-meta";
+        empty.textContent = "No Google Books records were found for this book.";
+        googleResultList.append(empty);
+      }
+
+      for (const result of data.results) {
+        const card = document.createElement("article");
+        card.className = "result-card";
+        const title = document.createElement("h3");
+        title.textContent = result.title;
+        card.append(title);
+
+        const meta = document.createElement("p");
+        meta.className = "result-meta";
+        const details = [
+          result.authors.join(", "),
+          result.publisher,
+          result.publishedDate,
+          result.viewability ? `Google access: ${result.viewability.toLowerCase().replaceAll("_", " ")}` : "",
+          ...result.identifiers.map((item) => `${item.type}: ${item.identifier}`),
+        ].filter(Boolean);
+        meta.textContent = details.join(" · ");
+        card.append(meta);
+
+        const links = document.createElement("div");
+        links.className = "result-links";
+        addGoogleLink(links, "Read / preview", result.previewLink);
+        addGoogleLink(links, "Google Books details", result.infoLink);
+        addGoogleLink(links, "Download PDF", result.pdfDownloadLink, true);
+        addGoogleLink(links, "Download EPUB", result.epubDownloadLink, true);
+        if (links.childElementCount) {
+          card.append(links);
+        } else {
+          const noAccess = document.createElement("p");
+          noAccess.className = "result-meta";
+          noAccess.textContent = "Google did not provide a reading or download link for this listing.";
+          card.append(noAccess);
+        }
+        googleResultList.append(card);
+      }
+
+      googleResults.hidden = false;
+      googleResults.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function checkOnGoogleBooks(book) {
+      googleResults.hidden = false;
+      googleVerification.textContent = "Checking Google Books catalog…";
+      googleResultList.replaceChildren();
+      try {
+        const data = await request(`/api/books/${book.id}/google`);
+        renderGoogleResults(data);
+      } catch (error) {
+        handleExpiredLogin(error);
+        showStatus(googleVerification, error.message, true);
+      }
+    }
+
+    async function onGoogleCredential(response) {
+      showStatus(loginStatus, "Verifying your Google account…");
+      try {
+        const user = await request(
+          "/api/auth/google",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credential: response.credential }),
+          },
+          false,
+        );
+        googleCredential = response.credential;
+        loginPanel.hidden = true;
+        appPanel.hidden = false;
+        accountControls.hidden = false;
+        document.querySelector("#user-name").textContent = user.name || user.email;
+        showStatus(loginStatus, "");
+        await loadBooks();
+      } catch (error) {
+        showStatus(loginStatus, error.message, true);
+      }
+    }
+
+    async function initializeGoogleSignIn() {
+      try {
+        const config = await request("/api/auth/config", {}, false);
+        if (!config.clientId) {
+          showStatus(loginStatus, "Google sign-in is not configured.", true);
+          document.querySelector("#setup-note").textContent =
+            "Set GOOGLE_CLIENT_ID on the server and authorize this site origin in Google Cloud.";
+          return;
+        }
+        if (!config.booksApiConfigured) {
+          document.querySelector("#setup-note").textContent =
+            "Google sign-in works without this, but catalog checks need GOOGLE_BOOKS_API_KEY.";
+        }
+
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          google.accounts.id.initialize({
+            client_id: config.clientId,
+            callback: onGoogleCredential,
+          });
+          google.accounts.id.renderButton(document.querySelector("#google-button"), {
+            theme: "outline",
+            size: "large",
+            shape: "pill",
+            text: "signin_with",
+          });
+        };
+        script.onerror = () => {
+          showStatus(loginStatus, "Could not load Google Sign-In. Check your internet connection.", true);
+        };
+        document.head.append(script);
+      } catch (error) {
+        showStatus(loginStatus, error.message, true);
       }
     }
 
@@ -306,15 +525,27 @@
         });
         form.reset();
         search.value = "";
-        showStatus("Book added to your library.");
+        showStatus(status, "Book added to the shared library.");
         await loadBooks();
       } catch (error) {
-        showStatus(error.message, true);
+        handleExpiredLogin(error);
+        showStatus(status, error.message, true);
       }
     });
 
     search.addEventListener("input", loadBooks);
-    loadBooks();
+    document.querySelector("#close-google-results").addEventListener("click", () => {
+      googleResults.hidden = true;
+    });
+    document.querySelector("#sign-out").addEventListener("click", () => {
+      googleCredential = null;
+      appPanel.hidden = true;
+      accountControls.hidden = true;
+      loginPanel.hidden = false;
+      googleResults.hidden = true;
+      if (window.google?.accounts?.id) window.google.accounts.id.disableAutoSelect();
+    });
+    initializeGoogleSignIn();
   </script>
 </body>
 </html>

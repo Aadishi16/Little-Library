@@ -6,13 +6,14 @@ DATA_FILE = Path(__file__).with_name("library.json")
 
 
 def format_books_table(books):
-    headers = ("No.", "ID", "Title", "Author", "Description")
+    headers = ("No.", "ID", "Title", "Author", "ISBN", "Description")
     rows = [
         (
             str(number),
             str(book["id"]),
             " ".join(book["title"].split()),
             " ".join(book["author"].split()),
+            " ".join((book.get("isbn", "") or "(none)").split()),
             " ".join((book["description"] or "(none)").split()),
         )
         for number, book in enumerate(books, start=1)
@@ -71,9 +72,11 @@ class Library:
                 or not isinstance(book.get("title"), str)
                 or not isinstance(book.get("author"), str)
                 or not isinstance(book.get("description", ""), str)
+                or not isinstance(book.get("isbn", ""), str)
             ):
                 raise ValueError("Library data contains an invalid book record.")
             book.setdefault("description", "")
+            book.setdefault("isbn", "")
 
         return data
 
@@ -82,10 +85,11 @@ class Library:
         with self.data_file.open("w", encoding="utf-8") as file:
             json.dump(self.books, file, indent=2)
 
-    def add_book(self, title, author, description=""):
+    def add_book(self, title, author, description="", isbn=""):
         title = title.strip()
         author = author.strip()
         description = description.strip()
+        isbn = isbn.strip()
         if not title or not author:
             raise ValueError("Title and author are required.")
 
@@ -94,6 +98,7 @@ class Library:
             "title": title,
             "author": author,
             "description": description,
+            "isbn": isbn,
         }
         self.books.append(book)
         self._save()
@@ -103,6 +108,7 @@ class Library:
         query = query.strip().casefold()
         if not query:
             return []
+        isbn_query = "".join(character for character in query if character.isalnum())
 
         return [
             book
@@ -110,6 +116,15 @@ class Library:
             if query in book["title"].casefold()
             or query in book["author"].casefold()
             or query in book["description"].casefold()
+            or (
+                isbn_query
+                and isbn_query
+                in "".join(
+                    character
+                    for character in book.get("isbn", "").casefold()
+                    if character.isalnum()
+                )
+            )
         ]
 
     def remove_book(self, book_id):
@@ -137,9 +152,10 @@ def main():
         if choice == "1":
             title = input("Title: ")
             author = input("Author: ")
+            isbn = input("ISBN (optional): ")
             description = input("Description: ")
             try:
-                book = library.add_book(title, author, description)
+                book = library.add_book(title, author, description, isbn)
             except ValueError as error:
                 print(error)
             else:

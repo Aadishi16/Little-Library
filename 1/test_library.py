@@ -19,7 +19,9 @@ class LibraryTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def test_add_and_search_books_case_insensitively(self):
-        book = self.library.add_book("  Dune  ", "Frank Herbert", "  Desert planet  ")
+        book = self.library.add_book(
+            "  Dune  ", "Frank Herbert", "  Desert planet  ", "9780441172719"
+        )
 
         self.assertEqual(
             book,
@@ -28,11 +30,13 @@ class LibraryTests(unittest.TestCase):
                 "title": "Dune",
                 "author": "Frank Herbert",
                 "description": "Desert planet",
+                "isbn": "9780441172719",
             },
         )
         self.assertEqual(self.library.search_books("HERB"), [book])
         self.assertEqual(self.library.search_books("dUnE"), [book])
         self.assertEqual(self.library.search_books("planet"), [book])
+        self.assertEqual(self.library.search_books("9780441172719"), [book])
 
     def test_old_book_records_load_with_an_empty_description(self):
         self.data_file.write_text(
@@ -42,6 +46,7 @@ class LibraryTests(unittest.TestCase):
         reopened = Library(self.data_file)
 
         self.assertEqual(reopened.books[0]["description"], "")
+        self.assertEqual(reopened.books[0]["isbn"], "")
         self.assertEqual(reopened.search_books("Dune"), reopened.books)
 
     def test_books_persist_when_library_is_reopened(self):
@@ -74,6 +79,7 @@ class LibraryTests(unittest.TestCase):
                 "id": 12,
                 "title": "A longer title",
                 "author": "A. Writer",
+                "isbn": "9780000000000",
                 "description": "",
             },
         ]
@@ -93,6 +99,7 @@ class LibraryTests(unittest.TestCase):
             all(positions == separator_positions[0] for positions in separator_positions)
         )
         self.assertIn("(none)", table)
+        self.assertIn("9780000000000", table)
 
     def test_prompt_displays_table_when_user_accepts(self):
         books = [{"id": 1, "title": "Dune", "author": "Frank Herbert", "description": "Sci-fi"}]

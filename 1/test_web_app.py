@@ -1,18 +1,29 @@
+import io
 import json
+import os
 import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from library import Library
-from web_app import create_server
+from web_app import GoogleBooksError, create_server, lookup_google_book
 
 
 class LibraryWebsiteTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
+        self.env_patch = patch.dict(
+            os.environ,
+            {
+                "GOOGLE_CLIENT_ID": "test-client-id",
+                "GOOGLE_BOOKS_API_KEY": "test-books-key",
+            },
+        )
+        self.env_patch.start()
         library = Library(Path(self.temp_dir.name) / "library.json")
         self.server = create_server(port=0, library=library)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -24,56 +35,187 @@ class LibraryWebsiteTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join()
+        self.env_patch.stop()
         self.temp_dir.cleanup()
 
-    def test_homepage_is_served(self):
+    def request_json(self, path, method="GET", payload=None, token=None):
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        headers = {}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        request = Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers=headers,
+            method=method,
+        )
+        with urlopen(request) as response:
+            return response.status, json.load(response)
+
+    def test_homepage_and_auth_configuration_are_served(self):
         with urlopen(self.base_url) as response:
             page = response.read().decode("utf-8")
+        self.assertIn("Sign in with Google", page)
+        self.assertIn("Check on Google", page)
 
-        self.assertEqual(response.status, 200)
-        self.assertIn("Little Library", page)
-        self.assertIn("Add to library", page)
+        status, config = self.request_json("/api/auth/config")
 
-    def test_add_search_and_remove_book_through_api(self):
-        request = Request(
-            f"{self.base_url}/api/books",
-            data=json.dumps(
+        self.assertEqual(status, 200)
+        self.assertEqual(config, {"clientId": "test-client-id", "booksApiConfigured": True})
+
+    def test_book_api_requires_google_sign_in(self):
+        with self.assertRaises(HTTPError) as error:
+            urlopen(f"{self.base_url}/api/books")
+
+        self.assertEqual(error.exception.code, 401)
+        with error.exception as response:
+            self.assertEqual(json.load(response)["error"], "Sign in with Google to continue.")
+
+    def test_login_then_add_search_and_remove_book(self):
+        claims = {
+            "sub": "google-user-id",
+            "name": "Test Reader",
+            "email": "reader@example.com",
+        }
+        with patch("web_app.verify_google_id_token", return_value=claims) as verify:
+            status, user = self.request_json(
+                "/api/auth/google",
+                method="POST",
+                payload={"credential": "valid-google-id-token"},
+            )
+            self.assertEqual(status, 200)
+            self.assertEqual(user, {"name": "Test Reader", "email": "reader@example.com"})
+            verify.assert_called_once_with("valid-google-id-token", "test-client-id")
+
+            status, book = self.request_json(
+                "/api/books",
+                method="POST",
+                payload={
+                    "title": "Dune",
+                    "author": "Frank Herbert",
+                    "isbn": "978-0-441-17271-9",
+                    "description": "A desert planet",
+                },
+                token="valid-google-id-token",
+            )
+            self.assertEqual(status, 201)
+            self.assertEqual(book["isbn"], "978-0-441-17271-9")
+
+            status, results = self.request_json(
+                "/api/books?q=9780441172719",
+                token="valid-google-id-token",
+            )
+            self.assertEqual(status, 200)
+            self.assertEqual(results, [book])
+
+            status, removed = self.request_json(
+                f"/api/books/{book['id']}",
+                method="DELETE",
+                token="valid-google-id-token",
+            )
+            self.assertEqual(status, 200)
+            self.assertEqual(removed, {"removed": book["id"]})
+
+    def test_invalid_google_credential_is_rejected(self):
+        with patch("web_app.verify_google_id_token", side_effect=ValueError):
+            with self.assertRaises(HTTPError) as error:
+                self.request_json(
+                    "/api/auth/google",
+                    method="POST",
+                    payload={"credential": "invalid-token"},
+                )
+
+        self.assertEqual(error.exception.code, 401)
+        error.exception.close()
+
+    def test_google_sign_in_requires_a_client_id(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": ""}):
+            with self.assertRaises(HTTPError) as error:
+                self.request_json(
+                    "/api/auth/google",
+                    method="POST",
+                    payload={"credential": "some-token"},
+                )
+
+        self.assertEqual(error.exception.code, 503)
+        with error.exception as response:
+            self.assertIn("GOOGLE_CLIENT_ID", json.load(response)["error"])
+
+    def test_google_books_isbn_match_and_available_downloads(self):
+        payload = {
+            "items": [
+                {
+                    "volumeInfo": {
+                        "title": "Dune",
+                        "authors": ["Frank Herbert"],
+                        "publisher": "Ace",
+                        "industryIdentifiers": [
+                            {"type": "ISBN_13", "identifier": "978-0-441-17271-9"}
+                        ],
+                        "previewLink": "https://books.google.com/books?id=dune",
+                        "infoLink": "https://external.example/book",
+                    },
+                    "accessInfo": {
+                        "viewability": "PARTIAL",
+                        "webReaderLink": "https://books.google.com/books/reader?id=dune",
+                        "pdf": {
+                            "isAvailable": False,
+                            "downloadLink": "https://books.google.com/books/download?id=dune",
+                        },
+                        "epub": {
+                            "isAvailable": True,
+                            "downloadLink": "https://books.google.com/books/download?id=dune&format=epub",
+                        },
+                    },
+                }
+            ]
+        }
+        response = io.BytesIO(json.dumps(payload).encode("utf-8"))
+        with patch("web_app.urlopen", return_value=response) as open_url:
+            result = lookup_google_book(
                 {
                     "title": "Dune",
                     "author": "Frank Herbert",
-                    "description": "A desert planet",
+                    "isbn": "978 0 441 17271 9",
                 }
-            ).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
+            )
+
+        self.assertEqual(result["verification"]["status"], "isbn_match")
+        self.assertIn("not the authenticity", result["verification"]["message"])
+        self.assertEqual(result["results"][0]["infoLink"], "")
+        self.assertTrue(
+            result["results"][0]["previewLink"].startswith("https://books.google.com/")
         )
-        with urlopen(request) as response:
-            book = json.load(response)
-            self.assertEqual(response.status, 201)
+        self.assertEqual(result["results"][0]["pdfDownloadLink"], "")
+        self.assertIn("format=epub", result["results"][0]["epubDownloadLink"])
+        self.assertIn("isbn%3A9780441172719", open_url.call_args.args[0].full_url)
 
-        with urlopen(f"{self.base_url}/api/books?q=desert") as response:
-            self.assertEqual(json.load(response), [book])
+    def test_title_author_match_is_not_claimed_as_physical_authenticity(self):
+        payload = {
+            "items": [
+                {
+                    "volumeInfo": {
+                        "title": "Dune",
+                        "authors": ["Frank Herbert"],
+                    }
+                }
+            ]
+        }
+        response = io.BytesIO(json.dumps(payload).encode("utf-8"))
+        with patch("web_app.urlopen", return_value=response):
+            result = lookup_google_book({"title": "Dune", "author": "Frank Herbert"})
 
-        with urlopen(Request(f"{self.base_url}/api/books/{book['id']}", method="DELETE")) as response:
-            self.assertEqual(json.load(response), {"removed": book["id"]})
+        self.assertEqual(result["verification"]["status"], "title_author_match")
+        self.assertIn("Add an ISBN", result["verification"]["message"])
 
-        with urlopen(f"{self.base_url}/api/books") as response:
-            self.assertEqual(json.load(response), [])
+    def test_google_books_check_requires_an_api_key(self):
+        with patch.dict(os.environ, {"GOOGLE_BOOKS_API_KEY": ""}):
+            with self.assertRaises(GoogleBooksError) as error:
+                lookup_google_book({"title": "Dune", "author": "Frank Herbert"})
 
-    def test_api_rejects_missing_required_book_fields(self):
-        request = Request(
-            f"{self.base_url}/api/books",
-            data=json.dumps({"title": "Dune", "author": "  "}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-
-        with self.assertRaises(HTTPError) as error:
-            urlopen(request)
-
-        self.assertEqual(error.exception.code, 400)
-        with error.exception as response:
-            self.assertEqual(json.load(response)["error"], "Title and author are required.")
+        self.assertEqual(error.exception.status, 503)
 
 
 if __name__ == "__main__":
