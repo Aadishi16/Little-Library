@@ -55,6 +55,23 @@ JavaScript origins for the Google OAuth client in Google Cloud. If this is
 the first Supabase setup, run `supabase/schema.sql` in the project's SQL
 Editor before using the website.
 
+## Deploy with Vercel
+
+The root [`vercel.json`](./vercel.json) routes requests through the Python
+function in [`api/index.py`](./api/index.py), which reuses the existing website
+handler. In Vercel, import this GitHub repository, use the repository root as
+the project root, and select **Other** as the framework preset. Add
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, and
+`GOOGLE_BOOKS_API_KEY` as environment variables for the deployments you want
+to use. Keep the Supabase secret and Google Books API key private; do not
+commit them.
+
+After the first deployment, add its Vercel origin (for example,
+`https://your-project.vercel.app`, without a path) to the authorized JavaScript
+origins for the Google OAuth client in Google Cloud. If this is the first
+Supabase setup, run `supabase/schema.sql` in the project's SQL Editor before
+using the website.
+
 Run the interactive command-line manager after setting the same environment
 variables:
 

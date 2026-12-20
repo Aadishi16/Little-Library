@@ -4,14 +4,21 @@ import os
 import tempfile
 import threading
 import unittest
+from http.server import HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from api.index import handler as VercelRequestHandler
 from library import Library
 from supabase_store import SupabaseStoreError
-from web_app import GoogleBooksError, create_server, lookup_google_book
+from web_app import (
+    GoogleBooksError,
+    _restore_vercel_request_path,
+    create_server,
+    lookup_google_book,
+)
 
 
 class LibraryWebsiteTests(unittest.TestCase):
@@ -56,6 +63,39 @@ class LibraryWebsiteTests(unittest.TestCase):
         )
         with urlopen(request) as response:
             return response.status, json.load(response)
+
+    def test_vercel_rewrite_restores_path_and_preserves_query(self):
+        self.assertEqual(
+            _restore_vercel_request_path(
+                "/api?__vercel_path=%2Fapi%2Fbooks&q=desert+planet"
+            ),
+            "/api/books?q=desert+planet",
+        )
+        self.assertEqual(
+            _restore_vercel_request_path("/api?__vercel_path=%2F"),
+            "/",
+        )
+
+    def test_vercel_handler_dispatches_rewritten_routes(self):
+        server = HTTPServer(("127.0.0.1", 0), VercelRequestHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base_url = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with patch("api.index._get_library", return_value=self.server.library):
+                with urlopen(
+                    f"{base_url}/api?__vercel_path=%2Fapi%2Fauth%2Fconfig"
+                ) as response:
+                    config = json.load(response)
+                self.assertEqual(config["clientId"], "test-client-id")
+
+                with urlopen(f"{base_url}/api?__vercel_path=%2F") as response:
+                    page = response.read().decode("utf-8")
+                self.assertIn("Sign in with Google", page)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
     def test_homepage_and_auth_configuration_are_served(self):
         with urlopen(self.base_url) as response:

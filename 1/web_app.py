@@ -49,6 +49,21 @@ def _normalize(value):
     return "".join(character for character in value.casefold() if character.isalnum())
 
 
+def _restore_vercel_request_path(request_target):
+    request = urlsplit(request_target)
+    query = parse_qs(request.query, keep_blank_values=True)
+    original_path = query.pop("__vercel_path", [None])[0]
+    if (
+        not isinstance(original_path, str)
+        or not original_path.startswith("/")
+        or original_path.startswith("//")
+    ):
+        return request_target
+
+    forwarded_query = urlencode(query, doseq=True)
+    return original_path + (f"?{forwarded_query}" if forwarded_query else "")
+
+
 def _normalize_isbn(value):
     return re.sub(r"[^0-9Xx]", "", value).upper()
 
