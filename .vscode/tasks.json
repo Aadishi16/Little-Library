@@ -1,0 +1,15 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Little Library website",
+			"type": "shell",
+			"command": ".venv/bin/python",
+			"args": [
+				"run_local.py"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

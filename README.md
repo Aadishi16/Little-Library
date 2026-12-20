@@ -27,14 +27,18 @@ in environment variables; do not commit them.
 
 ## Run the project
 
-Start the website:
+Start the website. The launcher asks for any missing settings and hides
+secret-key input; values are kept only in the running process:
 
 ```sh
-python 1/web_app.py
+python run_local.py
 ```
 
 Then open http://127.0.0.1:8000 in your browser. The website and command-line
 program both use the same Supabase `books` table.
+
+To start the server non-interactively, set the environment variables first and
+run `python 1/web_app.py`.
 
 ## Deploy from GitHub with Render
 
